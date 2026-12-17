@@ -2,12 +2,13 @@ using System.Runtime.InteropServices;
 
 namespace LabLink;
 
-/// <summary>The core library's C interface (core/include/lablink.h). The library is "lablink":
-/// lablink.dll, liblablink.so (Linux, Android) or liblablink.dylib, found by the usual rules
+/// <summary>The core library's C interface (core/include/lablink.h). The library is "lablink_core"
+/// (not "lablink": on Windows that name is this assembly's own, LabLink.dll):
+/// lablink_core.dll, liblablink_core.so (Linux, Android) or liblablink_core.dylib, found by the usual rules
 /// (beside the app; in an Android app, in its native libraries for each ABI).</summary>
 internal static class Native
 {
-    private const string Lib = "lablink";
+    private const string Lib = "lablink_core";
 
     [DllImport(Lib)] internal static extern uint lablink_version();
     [DllImport(Lib)] internal static extern void lablink_characteristic(int which, byte[] out16);

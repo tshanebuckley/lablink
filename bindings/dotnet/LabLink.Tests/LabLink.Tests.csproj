@@ -28,8 +28,8 @@
 
   <ItemGroup>
     <None Include="../../../test-vectors/message.yaml" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../../core/target/release/liblablink.so" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../core/target/release/liblablink.so')" />
-    <None Include="../../../core/target/release/lablink.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../core/target/release/lablink.dll')" />
-    <None Include="../../../core/target/release/liblablink.dylib" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../core/target/release/liblablink.dylib')" />
+    <None Include="../../../core/target/release/liblablink_core.so" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../core/target/release/liblablink_core.so')" />
+    <None Include="../../../core/target/release/lablink_core.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../core/target/release/lablink_core.dll')" />
+    <None Include="../../../core/target/release/liblablink_core.dylib" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../core/target/release/liblablink_core.dylib')" />
   </ItemGroup>
 </Project>

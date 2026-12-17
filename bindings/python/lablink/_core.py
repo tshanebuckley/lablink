@@ -21,7 +21,7 @@ def library_path() -> Path:
     """The core library: $LABLINK_LIB, else the one shipped inside this package."""
     if os.environ.get("LABLINK_LIB"):
         return Path(os.environ["LABLINK_LIB"])
-    name = {"win32": "lablink.dll", "darwin": "liblablink.dylib"}.get(sys.platform, "liblablink.so")
+    name = {"win32": "lablink_core.dll", "darwin": "liblablink_core.dylib"}.get(sys.platform, "liblablink_core.so")
     return Path(__file__).with_name(name)
 
 

@@ -63,7 +63,7 @@ the phone's libraries with `cargo ndk` (into `bindings/dotnet/LabLink/natives/`)
 
     cd bindings/python && pip install -e .[ble,qr] && pytest
     cd bindings/dotnet/LabLink.Tests && dotnet test     # after ./build.sh
-    python scripts/wheel.py core/target/release/lablink.dll win_amd64     # a wheel
+    python scripts/wheel.py core/target/release/lablink_core.dll win_amd64     # a wheel
 
 ## The desktop (Python)
 

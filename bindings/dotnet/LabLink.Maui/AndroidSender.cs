@@ -2,7 +2,6 @@ using Android.Bluetooth;
 using Android.Bluetooth.LE;
 using Android.Content;
 using Android.OS;
-using Java.Util;
 
 namespace LabLink.Maui;
 
@@ -21,7 +20,7 @@ namespace LabLink.Maui;
 /// before touching the screen.</summary>
 public sealed class AndroidSender : Java.Lang.Object
 {
-    private static readonly UUID Cccd = UUID.FromString("00002902-0000-1000-8000-00805f9b34fb")!;
+    private static readonly Java.Util.UUID Cccd = Java.Util.UUID.FromString("00002902-0000-1000-8000-00805f9b34fb")!;
     private readonly Context _context;
     private readonly Session _session;
     private readonly object _gate = new();
@@ -33,7 +32,7 @@ public sealed class AndroidSender : Java.Lang.Object
     private Advertising? _advertising;
     private BluetoothDevice? _peer;
     private bool _subscribed, _sending, _over;
-    private Timer? _timer;
+    private System.Threading.Timer? _timer;
 
     public event Action? Connected;
     public event Action<bool, string>? Reply;
@@ -55,11 +54,11 @@ public sealed class AndroidSender : Java.Lang.Object
         if (adapter is null || !adapter.IsEnabled) throw new InvalidOperationException("Bluetooth is off.");
         _advertiser = adapter.BluetoothLeAdvertiser ?? throw new InvalidOperationException("This phone cannot advertise over Bluetooth LE.");
 
-        var serviceId = UUID.FromString(_session.ServiceUuid.ToString())!;
+        var serviceId = Java.Util.UUID.FromString(_session.ServiceUuid.ToString())!;
         var service = new BluetoothGattService(serviceId, GattServiceType.Primary);
-        var write = new BluetoothGattCharacteristic(UUID.FromString(Session.ToSenderCharacteristic.ToString()),
+        var write = new BluetoothGattCharacteristic(Java.Util.UUID.FromString(Session.ToSenderCharacteristic.ToString()),
             GattProperty.Write, GattPermission.Write);
-        _notify = new BluetoothGattCharacteristic(UUID.FromString(Session.ToReceiverCharacteristic.ToString()),
+        _notify = new BluetoothGattCharacteristic(Java.Util.UUID.FromString(Session.ToReceiverCharacteristic.ToString()),
             GattProperty.Notify, GattPermission.Read);
         _notify.AddDescriptor(new BluetoothGattDescriptor(Cccd, GattDescriptorPermission.Read | GattDescriptorPermission.Write));
         service.AddCharacteristic(write);
@@ -75,7 +74,7 @@ public sealed class AndroidSender : Java.Lang.Object
             .SetIncludeDeviceName(false)!.AddServiceUuid(new ParcelUuid(serviceId))!.Build();
         _advertising = new Advertising(this);
         _advertiser.StartAdvertising(settings, data, _advertising);
-        _timer = new Timer(_ => { lock (_gate) { if (!_over) { _session.Tick(); Drain(); } } }, null, 1000, 1000);
+        _timer = new System.Threading.Timer(_ => { lock (_gate) { if (!_over) { _session.Tick(); Drain(); } } }, null, 1000, 1000);
     }
 
     /// <summary>Send one message (YAML text); its answer arrives as <see cref="Reply"/>.</summary>

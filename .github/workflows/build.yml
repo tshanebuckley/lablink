@@ -34,11 +34,11 @@ jobs:
       matrix:
         include:
           # Linux is linked against glibc 2.17 (zig), so it runs on any current distribution.
-          - { rid: linux-x64, os: ubuntu-latest, target: x86_64-unknown-linux-gnu, glibc: "2.17", lib: liblablink.so, wheel: manylinux_2_17_x86_64.manylinux2014_x86_64, test: true }
-          - { rid: linux-arm64, os: ubuntu-latest, target: aarch64-unknown-linux-gnu, glibc: "2.17", lib: liblablink.so, wheel: manylinux_2_17_aarch64.manylinux2014_aarch64, test: false }
-          - { rid: win-x64, os: windows-latest, target: x86_64-pc-windows-msvc, lib: lablink.dll, wheel: win_amd64, test: true }
-          - { rid: osx-arm64, os: macos-latest, target: aarch64-apple-darwin, lib: liblablink.dylib, wheel: macosx_11_0_arm64, test: true }
-          - { rid: osx-x64, os: macos-latest, target: x86_64-apple-darwin, lib: liblablink.dylib, wheel: macosx_10_12_x86_64, test: false }
+          - { rid: linux-x64, os: ubuntu-latest, target: x86_64-unknown-linux-gnu, glibc: "2.17", lib: liblablink_core.so, wheel: manylinux_2_17_x86_64.manylinux2014_x86_64, test: true }
+          - { rid: linux-arm64, os: ubuntu-latest, target: aarch64-unknown-linux-gnu, glibc: "2.17", lib: liblablink_core.so, wheel: manylinux_2_17_aarch64.manylinux2014_aarch64, test: false }
+          - { rid: win-x64, os: windows-latest, target: x86_64-pc-windows-msvc, lib: lablink_core.dll, wheel: win_amd64, test: true }
+          - { rid: osx-arm64, os: macos-latest, target: aarch64-apple-darwin, lib: liblablink_core.dylib, wheel: macosx_11_0_arm64, test: true }
+          - { rid: osx-x64, os: macos-latest, target: x86_64-apple-darwin, lib: liblablink_core.dylib, wheel: macosx_10_12_x86_64, test: false }
     env:
       MACOSX_DEPLOYMENT_TARGET: ${{ matrix.rid == 'osx-x64' && '10.12' || '11.0' }}
     steps:
@@ -124,15 +124,15 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"   # (on the runner image)
           cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 --platform 26 -o ../android build --release
           mkdir -p ../out/android-arm64 ../out/android-arm ../out/android-x64
-          cp ../android/arm64-v8a/liblablink.so ../out/android-arm64/
-          cp ../android/armeabi-v7a/liblablink.so ../out/android-arm/
-          cp ../android/x86_64/liblablink.so ../out/android-x64/
+          cp ../android/arm64-v8a/liblablink_core.so ../out/android-arm64/
+          cp ../android/armeabi-v7a/liblablink_core.so ../out/android-arm/
+          cp ../android/x86_64/liblablink_core.so ../out/android-x64/
       - uses: actions/upload-artifact@v7
-        with: { name: native-android-arm64, path: out/android-arm64/liblablink.so, if-no-files-found: error }
+        with: { name: native-android-arm64, path: out/android-arm64/liblablink_core.so, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
-        with: { name: native-android-arm, path: out/android-arm/liblablink.so, if-no-files-found: error }
+        with: { name: native-android-arm, path: out/android-arm/liblablink_core.so, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
-        with: { name: native-android-x64, path: out/android-x64/liblablink.so, if-no-files-found: error }
+        with: { name: native-android-x64, path: out/android-x64/liblablink_core.so, if-no-files-found: error }
 
   dotnet:
     name: .NET package

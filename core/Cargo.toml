@@ -6,7 +6,7 @@ description = "lablink: a short-lived, encrypted link from a phone to a desktop 
 license-file = "../LICENSE"
 
 [lib]
-name = "lablink"
+name = "lablink_core"
 crate-type = ["rlib", "cdylib", "staticlib"]
 
 [dependencies]

@@ -7,14 +7,14 @@ Push-Location "$PSScriptRoot\core"
 try {
     cargo test; if ($LASTEXITCODE) { throw "the core's tests failed" }
     cargo build --release; if ($LASTEXITCODE) { throw "the core did not build" }
-    Copy-Item target\release\lablink.dll ..\bindings\python\lablink\ -Force
+    Copy-Item target\release\lablink_core.dll ..\bindings\python\lablink\ -Force
     if ($args[0] -eq "android") {
         cargo ndk -t arm64-v8a -t x86_64 --platform 26 -o ..\android build --release
         if ($LASTEXITCODE) { throw "the Android libraries did not build" }
         foreach ($pair in @(@('arm64-v8a', 'android-arm64'), @('x86_64', 'android-x64'))) {
             $d = "..\bindings\dotnet\LabLink\natives\$($pair[1])\native"
             New-Item -ItemType Directory -Force $d | Out-Null
-            Copy-Item "..\android\$($pair[0])\liblablink.so" $d -Force
+            Copy-Item "..\android\$($pair[0])\liblablink_core.so" $d -Force
         }
     }
     "built."

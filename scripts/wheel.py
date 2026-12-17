@@ -1,7 +1,7 @@
 """Build the Python wheel for one platform: the package with that platform's core library inside.
 
     python scripts/wheel.py <core library file> <platform tag> [output folder]
-    python scripts/wheel.py core/target/release/lablink.dll win_amd64
+    python scripts/wheel.py core/target/release/lablink_core.dll win_amd64
 
 The package loads the library with ctypes, so one wheel serves every Python 3 on that platform
 (py3-none-<platform>). Needs: pip install build wheel.
@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NAMES = ("liblablink.so", "liblablink.dylib", "lablink.dll")
+NAMES = ("liblablink_core.so", "liblablink_core.dylib", "lablink_core.dll")
 
 
 def main(library: str, platform: str, out: str = "dist") -> None:
