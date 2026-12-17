@@ -112,3 +112,9 @@ def test_messages_are_checked():
     doc = lablink.parse("lablink: 1\nkind: x\nlater_key: 3\nfields: {}\n")  # (unknown keys are ignored)
     assert doc.fields == {} and lablink.compose("x", {}) == "lablink: 1\nkind: x\nkind_version: 1\nfields: {}\n"
     assert lablink.VERSION == 1 and lablink.CHAR_TO_SENDER != lablink.CHAR_TO_RECEIVER
+
+
+def test_a_text_that_is_no_message_is_refused_with_the_packages_own_error():
+    for bad in ("not: a message", "lablink: 1\nfields: {a: 1}\n", "lablink: 1\nkind: x\nfields:\n  a: [1]\n", ": :"):
+        with pytest.raises(lablink.MessageError):
+            lablink.parse(bad)

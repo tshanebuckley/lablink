@@ -13,10 +13,10 @@ side (lablink.ble) and, for tests, an in-memory link. See SPEC.md.
 from lablink._core import CHAR_TO_RECEIVER, CHAR_TO_SENDER, VERSION, LablinkError, Session, library_path
 from lablink.events import Closed, Connected, Event, Message, Reply
 from lablink.memory import pump
-from lablink.message import Document, compose, parse
+from lablink.message import Document, MessageError, compose, parse
 
 __all__ = [
     "CHAR_TO_RECEIVER", "CHAR_TO_SENDER", "VERSION", "Closed", "Connected", "Document", "Event", "LablinkError",
-    "Message", "Reply", "Session", "compose", "library_path", "parse", "pump",
+    "Message", "MessageError", "Reply", "Session", "compose", "library_path", "parse", "pump",
 ]  # fmt: skip
-__version__ = "0.1.0"
+__version__ = "0.1.1"

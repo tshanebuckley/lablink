@@ -6,7 +6,7 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <RootNamespace>LabLink</RootNamespace>
     <PackageId>LabLink</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Description>A short-lived, encrypted link from a phone to a desktop program, opened by a QR code (wrapper of the lablink core).</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
