@@ -1,0 +1,14 @@
+target/
+bin/
+obj/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+bindings/python/lablink/*.so
+bindings/python/lablink/*.dll
+bindings/python/lablink/*.dylib
+bindings/dotnet/LabLink/natives/
+dist/
+packages/
+android/

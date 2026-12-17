@@ -1,0 +1,214 @@
+# Builds lablink for every platform it serves, tests it where the runner can, and on a version
+# tag (v0.1.0) publishes a release with:
+#   lablink-<version>-py3-none-<platform>.whl   Python, the core inside (Windows, macOS, Linux)
+#   LabLink.<version>.nupkg                     .NET, the core for every platform inside, Android too
+#   LabLink.Maui.<version>.nupkg                the phone's Bluetooth side (.NET for Android)
+#   lablink-native-<version>.zip                the core libraries alone, with the C header
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  desktop:
+    name: ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux is linked against glibc 2.17 (zig), so it runs on any current distribution.
+          - { rid: linux-x64, os: ubuntu-latest, target: x86_64-unknown-linux-gnu, glibc: "2.17", lib: liblablink.so, wheel: manylinux_2_17_x86_64.manylinux2014_x86_64, test: true }
+          - { rid: linux-arm64, os: ubuntu-latest, target: aarch64-unknown-linux-gnu, glibc: "2.17", lib: liblablink.so, wheel: manylinux_2_17_aarch64.manylinux2014_aarch64, test: false }
+          - { rid: win-x64, os: windows-latest, target: x86_64-pc-windows-msvc, lib: lablink.dll, wheel: win_amd64, test: true }
+          - { rid: osx-arm64, os: macos-latest, target: aarch64-apple-darwin, lib: liblablink.dylib, wheel: macosx_11_0_arm64, test: true }
+          - { rid: osx-x64, os: macos-latest, target: x86_64-apple-darwin, lib: liblablink.dylib, wheel: macosx_10_12_x86_64, test: false }
+    env:
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.rid == 'osx-x64' && '10.12' || '11.0' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Rust
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add ${{ matrix.target }}
+      - name: Tools
+        shell: bash
+        run: python -m pip install build wheel pytest pyyaml segno ${{ matrix.glibc && 'cargo-zigbuild ziglang' || '' }}
+      - name: Versions agree
+        shell: bash
+        run: python scripts/version.py ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+      - name: Test the core
+        if: matrix.test
+        working-directory: core
+        run: cargo test
+      - name: Build the core
+        working-directory: core
+        shell: bash
+        run: |
+          if [ -n "${{ matrix.glibc }}" ]; then
+            cargo zigbuild --release --target ${{ matrix.target }}.${{ matrix.glibc }}
+          else
+            cargo build --release --target ${{ matrix.target }}
+          fi
+      - name: Wheel
+        shell: bash
+        run: python scripts/wheel.py core/target/${{ matrix.target }}/release/${{ matrix.lib }} ${{ matrix.wheel }} dist
+      - name: Test the wheel
+        if: matrix.test
+        shell: bash
+        run: |
+          python -m pip install dist/*.whl
+          cd bindings/python/tests   # (not the source folder: the installed wheel is what is tested)
+          python -c "import lablink; print(lablink.library_path())"
+          pytest -q .
+      - uses: actions/setup-dotnet@v6
+        if: matrix.test
+        with:
+          dotnet-version: 8.0.x
+      - name: Test the .NET wrapper
+        if: matrix.test
+        shell: bash
+        run: |
+          mkdir -p core/target/release
+          cp core/target/${{ matrix.target }}/release/${{ matrix.lib }} core/target/release/
+          dotnet test bindings/dotnet/LabLink.Tests
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-${{ matrix.rid }}
+          path: core/target/${{ matrix.target }}/release/${{ matrix.lib }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheel-${{ matrix.rid }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  android:
+    name: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          cargo install cargo-ndk --locked
+      - name: Build the core
+        working-directory: core
+        env:
+          # 16 KB pages: required of native libraries on Android 15 and later
+          RUSTFLAGS: -C link-arg=-Wl,-z,max-page-size=16384
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"   # (on the runner image)
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 --platform 26 -o ../android build --release
+          mkdir -p ../out/android-arm64 ../out/android-arm ../out/android-x64
+          cp ../android/arm64-v8a/liblablink.so ../out/android-arm64/
+          cp ../android/armeabi-v7a/liblablink.so ../out/android-arm/
+          cp ../android/x86_64/liblablink.so ../out/android-x64/
+      - uses: actions/upload-artifact@v7
+        with: { name: native-android-arm64, path: out/android-arm64/liblablink.so, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: native-android-arm, path: out/android-arm/liblablink.so, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: native-android-x64, path: out/android-x64/liblablink.so, if-no-files-found: error }
+
+  dotnet:
+    name: .NET package
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: native-*
+          path: downloaded
+      - name: Lay out the core libraries
+        run: |
+          for dir in downloaded/native-*; do
+            rid="${dir#downloaded/native-}"
+            mkdir -p "bindings/dotnet/LabLink/natives/$rid/native"
+            cp "$dir"/* "bindings/dotnet/LabLink/natives/$rid/native/"
+          done
+          find bindings/dotnet/LabLink/natives -type f | sort
+          test "$(find bindings/dotnet/LabLink/natives -type f | wc -l)" = 8
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet pack bindings/dotnet/LabLink -c Release -o packages
+      - name: Native libraries alone
+        run: |
+          version="$(python3 scripts/version.py)"
+          mkdir -p native && cp -r bindings/dotnet/LabLink/natives/* native/ && cp core/include/lablink.h LICENSE native/
+          (cd native && zip -r "../packages/lablink-native-$version.zip" .)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: packages/*
+          if-no-files-found: error
+
+  # The phone's Bluetooth side. Kept apart so a failure here does not hold back the rest.
+  maui:
+    name: LabLink.Maui
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: dotnet workload install android
+      - run: dotnet pack bindings/dotnet/LabLink.Maui -c Release -o packages
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-maui
+          path: packages/LabLink.Maui.*.nupkg
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [desktop, android, dotnet, maui]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheel-*
+          path: release
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: packages*
+          path: release
+          merge-multiple: true
+      - run: ls -la release
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: release/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true

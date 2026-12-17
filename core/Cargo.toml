@@ -1,0 +1,24 @@
+[package]
+name = "lablink-core"
+version = "0.1.0"
+edition = "2021"
+description = "lablink: a short-lived, encrypted link from a phone to a desktop app, opened by a QR code (protocol core, no I/O)"
+license-file = "../LICENSE"
+
+[lib]
+name = "lablink"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[dependencies]
+chacha20poly1305 = "0.10"
+hmac = "0.12"
+sha2 = "0.10"
+hkdf = "0.12"
+base64 = "0.22"
+getrandom = "0.2"
+subtle = "2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"

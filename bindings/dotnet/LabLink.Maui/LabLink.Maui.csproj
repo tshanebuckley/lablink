@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The phone's Bluetooth side for a .NET Android or .NET MAUI app. Needs the Android workload:
+       dotnet workload install android
+       The core library for the phone comes with the LabLink package (runtimes/android-*). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>LabLink.Maui</RootNamespace>
+    <PackageId>LabLink.Maui</PackageId>
+    <Version>0.1.0</Version>
+    <Description>The phone's Bluetooth side of a lablink session, for .NET Android and .NET MAUI apps.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/tshanebuckley/lablink</RepositoryUrl>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../LabLink/LabLink.csproj" />
+  </ItemGroup>
+</Project>

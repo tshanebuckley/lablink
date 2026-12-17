@@ -1,0 +1,24 @@
+[project]
+name = "lablink"
+version = "0.1.0"
+description = "A short-lived, encrypted link from a phone to a desktop program, opened by a QR code"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = ["pyyaml>=6"]
+
+[project.optional-dependencies]
+ble = ["bleak>=0.22"]   # the desktop's Bluetooth (lablink.ble)
+qr = ["segno>=1.6"]     # drawing the QR code
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["lablink*"]
+
+[tool.setuptools.package-data]
+lablink = ["*.so", "*.dll", "*.dylib"]
+
+[tool.ruff]
+line-length = 120

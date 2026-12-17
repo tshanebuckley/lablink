@@ -1,0 +1,89 @@
+using LabLink;
+using Xunit;
+
+namespace LabLink.Tests;
+
+public class LinkTests
+{
+    private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
+
+    private static (Session receiver, Session sender) Pair(Func<DateTimeOffset>? clock = null)
+    {
+        clock ??= () => Now;
+        var r = Session.Receiver("recap", ["recap.metadata"], clock: clock);
+        var s = Session.Sender(r.QrText, clock);
+        Assert.Equal(("recap", "recap.metadata", Now.AddSeconds(300)), (s.App, string.Join(",", s.Kinds), s.Expires));
+        Assert.Equal(r.ServiceUuid, s.ServiceUuid);
+        r.Start();
+        Assert.Equal(3, Session.Pump(r, s));
+        Assert.IsType<Connected>(Assert.Single(r.Events()));
+        Assert.IsType<Connected>(Assert.Single(s.Events()));
+        Assert.Equal((LinkState.Open, LinkState.Open), (r.State, s.State));
+        return (r, s);
+    }
+
+    [Fact]
+    public void A_message_with_its_documentation_crosses_and_is_answered()
+    {
+        var (r, s) = Pair();
+        s.SetPacketSize(23);
+        var doc = new Document("recap.metadata") { Description = "Slide metadata scanned at the microscope.", SentBy = "LabelForge 0.3" }
+            .Add("viral_strain", "KOS", "Virus strain the culture was infected with.")
+            .Add("moi", 1, "Multiplicity of infection.")
+            .Add("ratio", 0.5)
+            .Add("organoid_age_days", 79L, "Age of the organoid when it was fixed,\nin days.")
+            .Add("treatment", null)
+            .Add("note", "a # in text: kept")
+            .Add("looks_like_a_number", "007")
+            .Add("fixed", true);
+        s.Send(doc.Text());
+        Assert.Contains("wait for the reply", Assert.Throws<LabLinkException>(() => s.Send("x")).Message);
+        Session.Pump(r, s);
+        var got = Document.Parse(Assert.IsType<MessageReceived>(Assert.Single(r.Events())).Text);
+        Assert.Equal(("recap.metadata", "LabelForge 0.3", "Slide metadata scanned at the microscope."), (got.Kind, got.SentBy, got.Description));
+        Assert.Equal(new object?[] { "KOS", 1L, 0.5, 79L, null, "a # in text: kept", "007", true }, got.Fields.Select(f => f.Value).ToArray());
+        Assert.Equal("Virus strain the culture was infected with.", got.Docs["viral_strain"]);
+        Assert.Equal("Age of the organoid when it was fixed, in days.", got.Docs["organoid_age_days"]);
+        Assert.False(got.Docs.ContainsKey("note"));
+        r.Reply(true, "applied to img07.tif");
+        Session.Pump(r, s);
+        Assert.Equal(new ReplyReceived(true, "applied to img07.tif"), Assert.Single(s.Events()));
+        s.Close();
+        Session.Pump(r, s);
+        Assert.Equal(new Closed("done"), Assert.Single(r.Events()));
+    }
+
+    [Fact]
+    public void Errors_are_said_plainly()
+    {
+        Assert.Contains("not a lablink QR code", Assert.Throws<LabLinkException>(() => Session.Sender("https://example.com")).Message);
+        var t = Now;
+        var r = Session.Receiver("recap", ["k"], 10, () => t);
+        t = t.AddSeconds(10);
+        Assert.Contains("expired", Assert.Throws<LabLinkException>(() => Session.Sender(r.QrText, () => t)).Message);
+        Assert.Throws<LabLinkException>(() => Session.Receiver("re cap", ["k"]));
+        var clock = Now;
+        var (rr, ss) = Pair(() => clock);
+        Assert.Throws<LabLinkException>(() => rr.Reply(true));
+        clock = clock.AddSeconds(60);
+        ss.Tick();
+        Assert.Equal(new Closed("idle"), Assert.Single(ss.Events()));
+        Assert.Throws<MessageException>(() => Document.Parse("kind: x\n"));
+        Assert.Throws<MessageException>(() => Document.Parse("lablink: 1\nkind: x\nfields:\n  a: [1]\n"));
+        Assert.Equal(1, Session.Version);
+        Assert.NotEqual(Session.ToSenderCharacteristic, Session.ToReceiverCharacteristic);
+    }
+
+    [Fact]
+    public void The_shared_test_vector_is_reproduced()
+    {
+        // test-vectors/message.yaml: written by the Python wrapper; both wrappers must read it alike
+        var path = Path.Combine(AppContext.BaseDirectory, "message.yaml");
+        var doc = Document.Parse(File.ReadAllText(path));
+        Assert.Equal("recap.metadata", doc.Kind);
+        Assert.Equal(new object?[] { "KOS", 1L, 79L, null, "a # in text: kept" }, doc.Fields.Select(f => f.Value).ToArray());
+        Assert.Equal("Multiplicity of infection.", doc.Docs["moi"]);
+        Assert.Equal("Slide metadata scanned at the microscope.", doc.Description);
+        Assert.Equal(doc.Fields.Select(f => f.Value), Document.Parse(doc.Text()).Fields.Select(f => f.Value));
+    }
+}

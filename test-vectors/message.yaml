@@ -1,0 +1,13 @@
+lablink: 1
+kind: recap.metadata
+kind_version: 1
+sent_by: LabelForge 0.3
+# Slide metadata scanned at the microscope.
+fields:
+  viral_strain: KOS  # Virus strain the culture was infected with.
+  moi: 1  # Multiplicity of infection.
+  # Age of the organoid when it was fixed,
+  # in days.
+  organoid_age_days: 79
+  treatment: null
+  note: 'a # in text: kept'

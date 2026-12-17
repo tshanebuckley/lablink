@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <RootNamespace>LabLink</RootNamespace>
+    <PackageId>LabLink</PackageId>
+    <Version>0.1.0</Version>
+    <Description>A short-lived, encrypted link from a phone to a desktop program, opened by a QR code (wrapper of the lablink core).</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/tshanebuckley/lablink</RepositoryUrl>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The core for each platform (natives/<rid>/native/...), laid out by the build pipeline:
+         an app that references the package gets the right one, Android included. -->
+    <None Include="natives/**" Pack="true" PackagePath="runtimes/" />
+    <None Include="../../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" Version="16.*" />
+  </ItemGroup>
+</Project>
