@@ -32,6 +32,13 @@ The sender is the BLE peripheral, the receiver the central.
 - The receiver subscribes to notifications, then sends the first packet.
 - A packet fits one write or one notification: at most MTU - 3 bytes (20 before the MTU is
   raised). Each side tells the core its packet size (default 180, at least 20).
+- **Which central is the receiver.** A phone's GATT server hears of every Bluetooth LE
+  connection the phone has (its own printer or watch too), and any device in range can
+  subscribe to the advertised service. So the sender trusts no device for connecting,
+  subscribing or writing first: each central that writes gets an opening of its own (a sender
+  session made from the same QR code), and the receiver is the central whose opening completes,
+  i.e. that proved it holds the key. A failed opening ends only that central's attempt; once one
+  central has proved the key, the sender serves no other.
 
 Any other transport that delivers packets whole and in order will do; the core knows nothing
 of Bluetooth.

@@ -98,6 +98,10 @@ link.Start();
 The manifest needs `BLUETOOTH_ADVERTISE` and `BLUETOOTH_CONNECT`, asked for at run time.
 `Session.Sender` throws if the text is not a lablink code or it has expired; `session.App` and
 `session.Kinds` say which program showed the code and what it accepts.
+`link.Log += text => ...` tells each Bluetooth step (connections, handshakes, packets, refusals)
+for the app's own log. The desktop is the device that completes the handshake, i.e. proves it
+holds the code's key: other Bluetooth devices around the phone (a printer the app uses, a watch,
+anyone who saw the advertisement) can't take the link or end it.
 
 ## Messages
 
