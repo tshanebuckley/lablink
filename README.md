@@ -36,16 +36,16 @@ Every version tag has a release on GitHub with ready-built packages:
 
 Python, with pip (take the wheel for your platform):
 
-    pip install "lablink[ble,qr] @ https://github.com/tshanebuckley/lablink/releases/download/v0.1.1/lablink-0.1.1-py3-none-win_amd64.whl"
+    pip install "lablink[ble,qr] @ https://github.com/tshanebuckley/lablink/releases/download/v0.1.2/lablink-0.1.2-py3-none-win_amd64.whl"
 
 Python, in a pixi project (one line per platform the project is solved for):
 
     [target.win-64.pypi-dependencies]
-    lablink = { url = "https://github.com/tshanebuckley/lablink/releases/download/v0.1.1/lablink-0.1.1-py3-none-win_amd64.whl" }
+    lablink = { url = "https://github.com/tshanebuckley/lablink/releases/download/v0.1.2/lablink-0.1.2-py3-none-win_amd64.whl" }
     [target.osx-arm64.pypi-dependencies]
-    lablink = { url = "https://github.com/tshanebuckley/lablink/releases/download/v0.1.1/lablink-0.1.1-py3-none-macosx_11_0_arm64.whl" }
+    lablink = { url = "https://github.com/tshanebuckley/lablink/releases/download/v0.1.2/lablink-0.1.2-py3-none-macosx_11_0_arm64.whl" }
     [target.linux-64.pypi-dependencies]
-    lablink = { url = "https://github.com/tshanebuckley/lablink/releases/download/v0.1.1/lablink-0.1.1-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl" }
+    lablink = { url = "https://github.com/tshanebuckley/lablink/releases/download/v0.1.2/lablink-0.1.2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl" }
 
 .NET: put the two `.nupkg` files in a folder, name it as a package source
 (`dotnet nuget add source <folder> -n lablink`), then `dotnet add package LabLink.Maui`.

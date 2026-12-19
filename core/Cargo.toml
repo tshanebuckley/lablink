@@ -1,6 +1,6 @@
 [package]
 name = "lablink-core"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "lablink: a short-lived, encrypted link from a phone to a desktop app, opened by a QR code (protocol core, no I/O)"
 license-file = "../LICENSE"
