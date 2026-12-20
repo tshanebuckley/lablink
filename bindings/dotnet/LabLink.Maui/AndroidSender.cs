@@ -35,6 +35,11 @@ public sealed class AndroidSender : Java.Lang.Object
     private readonly object _gate = new();
     private readonly Dictionary<string, Peer> _trying = new();   // devices in a handshake, by address
     private readonly Dictionary<string, int> _mtu = new();
+
+    /// <summary>The packet a notification can carry: the MTU less its 3-byte header, and never more
+    /// than 509 bytes. An attribute's value is at most 512 bytes whatever the MTU, and Android refuses
+    /// a longer notification (an MTU of 517, usual with Windows, would give 514).</summary>
+    internal static int PacketSize(int mtu) => Math.Clamp(mtu - 3, 20, 509);
     private Peer? _desktop;              // the device that proved the key
     private BluetoothManager? _manager;
     private BluetoothGattServer? _server;
@@ -283,7 +288,7 @@ public sealed class AndroidSender : Java.Lang.Object
         Session s;
         try { s = Session.Sender(_qr); }
         catch (Exception e) { Say($"No handshake for {address}: {e.Message}"); return null; }
-        s.SetPacketSize(_mtu.TryGetValue(address, out var mtu) ? Math.Max(20, mtu - 3) : 20);
+        s.SetPacketSize(_mtu.TryGetValue(address, out var mtu) ? PacketSize(mtu) : 20);
         p = new Peer(device, s);
         _trying[address] = p;
         Say($"{address} is trying the link: handshake started.");
@@ -337,7 +342,7 @@ public sealed class AndroidSender : Java.Lang.Object
                 owner._mtu[device?.Address ?? "?"] = mtu;
                 var p = owner._desktop is { } d && device is not null && device.Equals(d.Device) ? d
                     : owner._trying.GetValueOrDefault(device?.Address ?? "?");
-                p?.Session.SetPacketSize(Math.Max(20, mtu - 3));
+                p?.Session.SetPacketSize(PacketSize(mtu));
             }
         }
 

@@ -19,4 +19,4 @@ __all__ = [
     "CHAR_TO_RECEIVER", "CHAR_TO_SENDER", "VERSION", "Closed", "Connected", "Document", "Event", "LablinkError",
     "Message", "MessageError", "Reply", "Session", "compose", "library_path", "parse", "pump",
 ]  # fmt: skip
-__version__ = "0.1.2"
+__version__ = "0.1.3"

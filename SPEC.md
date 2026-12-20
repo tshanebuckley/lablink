@@ -31,7 +31,7 @@ The sender is the BLE peripheral, the receiver the central.
   to (receiver to sender), one the sender notifies on (sender to receiver).
 - The receiver subscribes to notifications, then sends the first packet.
 - A packet fits one write or one notification: at most MTU - 3 bytes (20 before the MTU is
-  raised). Each side tells the core its packet size (default 180, at least 20).
+  raised) and never more than 509: an attribute's value is at most 512 bytes whatever the MTU. Each side tells the core its packet size (default 180, at least 20).
 - **Which central is the receiver.** A phone's GATT server hears of every Bluetooth LE
   connection the phone has (its own printer or watch too), and any device in range can
   subscribe to the advertised service. So the sender trusts no device for connecting,
