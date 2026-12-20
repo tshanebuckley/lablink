@@ -34,6 +34,27 @@ class MessageError(ValueError):
     """Not a lablink message."""
 
 
+class _Loader(yaml.SafeLoader):
+    """YAML as a lablink message means it (SPEC section 7), the same in every wrapper: an unquoted
+    value is null, true / false, a decimal number, or else text. Plain YAML 1.1 would also make a
+    date of 2026-12-18, 750 of 12:30, 8 of 010 and true of yes: here those stay text."""
+
+
+_Loader.yaml_implicit_resolvers = {}
+_Loader.add_implicit_resolver("tag:yaml.org,2002:null", re.compile(r"^(?:~|[Nn][Uu][Ll][Ll]|)$"), ["~", "n", "N", ""])
+_Loader.add_implicit_resolver(
+    "tag:yaml.org,2002:bool", re.compile(r"^(?:[Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee])$"), list("tTfF")
+)
+_Loader.add_implicit_resolver("tag:yaml.org,2002:int", re.compile(r"^[-+]?[0-9]+$"), list("-+0123456789"))
+_Loader.add_implicit_resolver(
+    "tag:yaml.org,2002:float",
+    re.compile(r"^[-+]?(?:[0-9]+\.[0-9]*|\.[0-9]+|[0-9]+)(?:[eE][-+]?[0-9]+)?$"),
+    list("-+0123456789."),
+)
+_Loader.add_constructor("tag:yaml.org,2002:int", lambda loader, node: int(loader.construct_scalar(node)))
+_Loader.add_constructor("tag:yaml.org,2002:float", lambda loader, node: float(loader.construct_scalar(node)))
+
+
 @dataclass
 class Document:
     kind: str
@@ -94,7 +115,7 @@ def _comment(rest: str) -> str:
 def parse(text: str) -> Document:
     """A message's values and documentation. Raises MessageError if it is not a lablink message."""
     try:
-        data = yaml.safe_load(text)
+        data = yaml.load(text, Loader=_Loader)  # (a SafeLoader with fewer implicit types)
     except yaml.YAMLError as e:
         raise MessageError(f"not valid YAML: {e}") from e
     if not isinstance(data, dict) or data.get("lablink") != ENVELOPE:

@@ -97,7 +97,10 @@ UTF-8 YAML:
       # or on the lines directly above it.
       viral_strain: KOS
 
-Field values are scalars: text, numbers, true / false, null. Field names: a letter or `_`,
+Field values are scalars: text, numbers, true / false, null. An unquoted value is null (`null`,
+`~`, nothing), `true` / `false`, a decimal number, or else text: `2026-12-18`, `12:30` and `yes`
+are text, whatever a plain YAML reader would make of them. A writer quotes text that starts with
+a digit, so that any YAML reader agrees. Field names: a letter or `_`,
 then letters, digits, `_`, `.`, `-`. The documentation is ordinary YAML comments, so any YAML
 reader gets the values; the wrappers also return the comments (`docs`, `description`).
 `test-vectors/message.yaml` is read alike by both wrappers.

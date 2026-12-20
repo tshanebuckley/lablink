@@ -114,6 +114,20 @@ def test_messages_are_checked():
     assert lablink.VERSION == 1 and lablink.CHAR_TO_SENDER != lablink.CHAR_TO_RECEIVER
 
 
+def test_an_unquoted_value_is_null_true_false_a_decimal_number_or_text():
+    # (plain YAML 1.1 would make a date, 750, 8, 1000 and True of the first five: a label's date is text)
+    doc = lablink.parse(
+        "lablink: 1\nkind: x\nfields:\n  day: 2026-12-18\n  at: 12:30\n  code: 010\n  big: 1_000\n  ok: yes\n"
+        "  n: 3\n  x: -1.5e3\n  t: True\n  f: false\n  none: ~\n  empty:\n  quoted: '7'\n  stamp: 2026-12-18T10:00:00Z\n"
+    )
+    assert doc.fields == {
+        "day": "2026-12-18", "at": "12:30", "code": 10, "big": "1_000", "ok": "yes", "n": 3, "x": -1500.0, "t": True,
+        "f": False, "none": None, "empty": None, "quoted": "7", "stamp": "2026-12-18T10:00:00Z",
+    }  # fmt: skip
+    again = lablink.parse(lablink.compose("x", doc.fields))  # (what is written quotes such text: any reader agrees)
+    assert again.fields == doc.fields and "day: '2026-12-18'" in again.text()
+
+
 def test_a_text_that_is_no_message_is_refused_with_the_packages_own_error():
     for bad in ("not: a message", "lablink: 1\nfields: {a: 1}\n", "lablink: 1\nkind: x\nfields:\n  a: [1]\n", ": :"):
         with pytest.raises(lablink.MessageError):

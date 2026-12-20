@@ -75,6 +75,16 @@ public class LinkTests
     }
 
     [Fact]
+    public void Text_that_looks_like_a_date_stays_text()
+    {
+        // unquoted in someone else's message: text; written here: quoted, so that any YAML reader agrees
+        var read = Document.Parse("lablink: 1\nkind: x\nfields:\n  day: 2026-12-18\n  n: 3\n");
+        Assert.Equal(new object?[] { "2026-12-18", 3L }, read.Fields.Select(f => f.Value).ToArray());
+        Assert.Contains("  day: '2026-12-18'", read.Text());
+        Assert.Equal(read.Fields.Select(f => f.Value), Document.Parse(read.Text()).Fields.Select(f => f.Value));
+    }
+
+    [Fact]
     public void The_shared_test_vector_is_reproduced()
     {
         // test-vectors/message.yaml: written by the Python wrapper; both wrappers must read it alike

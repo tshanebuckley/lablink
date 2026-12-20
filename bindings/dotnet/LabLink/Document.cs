@@ -62,7 +62,9 @@ public sealed partial class Document
 
     private static string Quote(string s)
     {
-        var plain = s.Length > 0 && !Special.Contains(s) && PlainRegex().IsMatch(s)
+        // text that starts with a digit is quoted: unquoted, a YAML reader may take 2026-12-18 for a
+        // date or 1_000 for a number (lablink's own readers don't, since 0.1.4; older ones did)
+        var plain = s.Length > 0 && !Special.Contains(s) && PlainRegex().IsMatch(s) && !char.IsAsciiDigit(s[0])
                     && !double.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out _);
         return plain ? s : "'" + s.Replace("'", "''") + "'";
     }
