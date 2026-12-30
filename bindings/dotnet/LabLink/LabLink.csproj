@@ -6,7 +6,7 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <RootNamespace>LabLink</RootNamespace>
     <PackageId>LabLink</PackageId>
-    <Version>0.1.4</Version>
+    <Version>0.1.5</Version>
     <Description>A short-lived, encrypted link from a phone to a desktop program, opened by a QR code (wrapper of the lablink core).</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -21,6 +21,12 @@
     <None Include="../../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="YamlDotNet" Version="16.*" />
+    <!-- 18.1.2 is the floor, and a security one. Before it, YamlSequenceNode and YamlMappingNode could
+         recurse without end in GetHashCode (CVE-2026-142212, GHSA-r5w3-c3gf-w53h, CVSS 8.7). A small
+         message with a self-aliasing anchored sequence used as a mapping key overflows the stack,
+         and a StackOverflowException cannot be caught in .NET, so Document.Parse's catch would not
+         have helped; the process would simply have died. Every message on the link goes through
+         that parser, so the input is whatever is on the other end of the Bluetooth connection. -->
+    <PackageReference Include="YamlDotNet" Version="18.*" />
   </ItemGroup>
 </Project>

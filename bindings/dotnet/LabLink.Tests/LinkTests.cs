@@ -96,4 +96,27 @@ public class LinkTests
         Assert.Equal("Slide metadata scanned at the microscope.", doc.Description);
         Assert.Equal(doc.Fields.Select(f => f.Value), Document.Parse(doc.Text()).Fields.Select(f => f.Value));
     }
+
+    /// <summary>A message built to kill the parser is refused like any other bad message.</summary>
+    /// <remarks>
+    /// Before YamlDotNet 18.1.2, GetHashCode on a sequence or mapping node recursed without end
+    /// (CVE-2026-142212). An anchored sequence that aliases itself, used as a mapping key, overflows
+    /// the stack when anything hashes it -- and Parse hashes the root's keys on its very first lookup.
+    /// A StackOverflowException cannot be caught in .NET, so the catch in Parse would not have run:
+    /// the process would have died. Every message on the link goes through this parser, so the text
+    /// is whatever the other end sends.
+    /// </remarks>
+    [Fact]
+    public void A_message_built_to_kill_the_parser_is_only_refused()
+    {
+        var bomb = "&a [ *a ]: 1";
+        var e = Assert.Throws<MessageException>(() => Document.Parse(bomb));
+        Assert.Contains("lablink", e.Message);
+
+        // The same shape inside a message that is otherwise well formed. There is no reason to refuse
+        // this one -- a key the message has no use for is simply a key it has no use for -- and that
+        // it comes back at all is the point: hashing its keys used to be what killed the process.
+        var inside = "lablink: 1\nkind: recap.metadata\nvalues:\n  &b [ *b ]: 1\n";
+        Assert.Equal("recap.metadata", Document.Parse(inside).Kind);
+    }
 }
